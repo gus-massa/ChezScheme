@@ -122,6 +122,12 @@ Online versions of both books can be found at
 %-----------------------------------------------------------------------------
 \section{Functionality Changes}\label{section:functionality}
 
+\subsection{Fix = for large fixnums and inexact complex numbers}
+
+Avoid raising an error when \scheme{=} receive as first argument a
+fixnum that can't be converted to a flonum without losing preccition
+and as second argument an inexact complex number.
+
 \subsection{Unicode 18.0.0 support (10.5.0)}
 
 The character sets, character classes, and word-breaking algorithms for character, string,

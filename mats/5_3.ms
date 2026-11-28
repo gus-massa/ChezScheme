@@ -1110,6 +1110,13 @@
     (not (= 2.0+1.0i 2.0+1.1i))
     (= 2-1/2i 2-1/2i)
     (= 2-1/2i 2.0-0.5i)
+    ; (+ (expt 2 54) 1) is a fixnum that can't be represented exactly as a flonum
+    (= (expt 2 54) (+ (expt 2 54) 0.))
+    (not (= (+ (expt 2 54) 1) (+ (expt 2 54) 0.)))
+    (= (expt 2 54) (+ (expt 2 54) +0.i))
+    (not (= (expt 2 54) (+ (expt 2 54) +1.i)))
+    (not (= (+ (expt 2 54) 1) (+ (expt 2 54) +0.i)))
+    (= (+ (expt 2 54) +1i) (+ (expt 2 54) +1.i))
     (test-transitive = 1 1.0 1)
     (test-transitive = 1 2 3)
     (test-transitive = 1 2 1)
