@@ -849,18 +849,24 @@
         (let ([hi (expt 2 (constant float-mantissa-bits))])
           (fx<= (- hi) x hi)))))
 
-(define exact-inexact-compare?
-   ; e is an exact number, i is a flonum
-   ; Preserve transitivity by making i exact,
-   ; unless i is +/-infinity or a NAN, in which case any normal flonum
-   ; is a safe representation of e for comparative purposes.
-   (lambda (pred? e i)
-      (float-type-case
-         [(ieee)
-          (if (exceptional-flonum? i)
-              (pred? 0.0 i)
-              (pred? e (exact i)))]
-         [else (pred? e (exact i))])))
+(define-syntax exact-inexact-compare?
+  (syntax-rules ()
+    [(_ pred?-expr e-expr i-expr)
+     (let ([pred? pred?-expr]
+           [e e-expr]
+           [i i-expr])
+       ; e is an exact real number, i is a flonum
+       ; Preserve transitivity by making i exact,
+       ; unless i is +/-infinity or a NAN, in which case any normal flonum
+       ; is a safe representation of e for comparative purposes.
+       (if (and (fixnum? e) (fixnum-floatable-wlop? e))
+           (pred? (fixnum->flonum e) i)
+           (float-type-case
+             [(ieee)
+              (if (exceptional-flonum? i)
+                  (pred? 0.0 i)
+                  (pred? e (exact i)))]
+             [else (pred? e (exact i))])))]))
 
 (define exact-sqrt
    ; x must be exact
@@ -2310,13 +2316,9 @@
           (type-case y
              [(fixnum?) (fx= x y)]
              [(bignum? ratnum? $exactnum?) #f]
-             [(flonum?) (if (fixnum-floatable-wlop? x)
-                            (fl= (fixnum->flonum x) y)
-                            (exact-inexact-compare? = x y))]
+             [(flonum?) (exact-inexact-compare? = x y)]
              [($inexactnum?) (and (fl= ($inexactnum-imag-part y) 0.0)
-                                  (if (fixnum-floatable-wlop? x)
-                                      (fl= (fixnum->flonum x) ($inexactnum-real-part y))
-                                      (exact-inexact-compare? = x ($inexactnum-real-part y))))]
+                                  (exact-inexact-compare? = x ($inexactnum-real-part y)))]
              [else (nonnumber-error who y)])]
          [(bignum?)
           (type-case y
@@ -2343,7 +2345,7 @@
              [(flonum?) (fl= x y)]
              [($inexactnum?) (and (fl= 0.0 ($inexactnum-imag-part y))
                                   (fl= x ($inexactnum-real-part y)))]
-             [(fixnum?) (if (fixnum-floatable-wlop? y) (fl= x (fixnum->flonum y)) (exact-inexact-compare? = y x))]
+             [(fixnum?) (exact-inexact-compare? = y x)]
              [(bignum? ratnum?) (exact-inexact-compare? = y x)]
              [($exactnum?) #f]
              [else (nonnumber-error who y)])]
@@ -2357,7 +2359,7 @@
              [(fixnum?) (fx< x y)]
              [(bignum?) ($bigpositive? y)]
              [(ratnum?) (< (* ($ratio-denominator y) x) ($ratio-numerator y))]
-             [(flonum?) (if (fixnum-floatable-wlop? x) (< (fixnum->flonum x) y) (exact-inexact-compare? < x y))]
+             [(flonum?) (exact-inexact-compare? < x y)]
              [else (nonreal-error who y)])]
          [(bignum?)
           (type-case y
@@ -2378,7 +2380,7 @@
          [(flonum?)
           (type-case y
              [(flonum?) (fl< x y)]
-             [(fixnum?) (if (fixnum-floatable-wlop? y) (fl< x (fixnum->flonum y)) (exact-inexact-compare? > y x))]
+             [(fixnum?) (exact-inexact-compare? > y x)]
              [(bignum? ratnum?) (exact-inexact-compare? > y x)]
              [else (nonreal-error who y)])]
          [else (when (and (eq? who '>)
@@ -2397,7 +2399,7 @@
              [(bignum?) ($bigpositive? y)]
              [(ratnum?)
               (<= (* ($ratio-denominator y) x) ($ratio-numerator y))]
-             [(flonum?) (if (fixnum-floatable-wlop? x) (<= (fixnum->flonum x) y) (exact-inexact-compare? <= x y))]
+             [(flonum?) (exact-inexact-compare? <= x y)]
              [else (nonreal-error who y)])]
          [(bignum?)
           (type-case y
@@ -2419,7 +2421,7 @@
          [(flonum?)
           (type-case y
              [(flonum?) (fl<= x y)]
-             [(fixnum?) (if (fixnum-floatable-wlop? y) (fl<= x (fixnum->flonum y)) (exact-inexact-compare? >= y x))]
+             [(fixnum?) (exact-inexact-compare? >= y x)]
              [(bignum? ratnum?) (exact-inexact-compare? >= y x)]
              [else (nonreal-error who y)])]
          [else (when (and (eq? who '>=)
